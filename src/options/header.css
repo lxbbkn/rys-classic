@@ -71,11 +71,6 @@ html[dark_mode='false'] #header-light { display: none }
   color: var(--label-color);
   user-select: none;
 }
-#header-text > span {
-  font-family: system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 0.5em;
-}
 #search_bar {
   margin-left: auto;
   margin-right: auto;
