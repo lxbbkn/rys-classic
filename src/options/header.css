@@ -71,32 +71,11 @@ html[dark_mode='false'] #header-light { display: none }
   color: var(--label-color);
   user-select: none;
 }
-#header-premium-badge {
-  font-size: 0.7rem;
+#header-text > span {
+  font-family: system-ui, sans-serif;
   font-weight: 500;
-  line-height: 1;
-  color: var(--blue-color, #4a6cf7);
-  letter-spacing: 0.02em;
-  user-select: none;
+  font-size: 0.5em;
 }
-
-#header-slot-indicator {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-#header-slot-indicator .slot-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--label-color);
-  opacity: 0.25;
-}
-#header-slot-indicator .slot-dot[filled] {
-  background-color: var(--blue-color, #4a6cf7);
-  opacity: 0.85;
-}
-
 #search_bar {
   margin-left: auto;
   margin-right: auto;
@@ -266,10 +245,4 @@ html[foo=bar]
 }
 #settings-menu a {
   text-decoration: none;
-}
-html[log_enabled="true"] #log-enable,
-html[log_enabled="false"] #log-disable,
-html[foo=bar]
-{
-  display: none
 }

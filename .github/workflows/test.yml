@@ -24,15 +24,3 @@ jobs:
           node-version: 24
       - run: cp src/firefox_manifest.json src/manifest.json
       - run: npx --yes web-ext@10.8.0 lint --source-dir src --no-config-discovery
-
-  server-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm install
-        working-directory: server
-      - run: npm test
-        working-directory: server

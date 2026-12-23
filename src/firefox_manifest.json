@@ -1,48 +1,42 @@
 {
-  "name": "Rein: Remove YouTube Suggestions",
+  "name": "Rein: Unlocked",
   "description": "Spend less time on YouTube. Customize YouTube's user interface to be less engaging.",
   "homepage_url": "https://github.com/lawrencehook/remove-youtube-suggestions",
   "manifest_version": 2,
   "version": "4.7.4",
-
   "icons": {
     "16": "/images/16.png",
     "32": "/images/32.png",
     "64": "/images/64.png",
     "128": "/images/128.png"
   },
-
   "background": {
     "scripts": [
-      "/shared/config.js",
-      "/shared/auth.js",
-      "/shared/license.js",
       "/background/events.js"
     ],
     "persistent": false
   },
-
   "content_scripts": [
     {
       "js": [
         "/shared/main.js",
-        "/shared/config.js",
         "/shared/utils.js",
-        "/shared/banners.js",
         "/content-script/main.js"
       ],
-      "css": ["/content-script/main.css"],
+      "css": [
+        "/content-script/main.css"
+      ],
       "all_frames": true,
       "matches": [
         "*://www.youtube.com/*",
-        "*://m.youtube.com/*"],
+        "*://m.youtube.com/*"
+      ],
       "run_at": "document_start"
     }
   ],
-
   "browser_action": {
     "default_popup": "/options/main.html",
-    "default_title": "Rein: Remove YouTube Suggestions",
+    "default_title": "Rein: Unlocked",
     "default_icon": {
       "16": "/images/16.png",
       "32": "/images/32.png",
@@ -50,18 +44,13 @@
       "128": "/images/128.png"
     }
   },
-
   "options_ui": {
     "page": "/options/main.html",
     "open_in_tab": true
   },
   "permissions": [
     "storage",
-    "alarms",
     "*://www.youtube.com/*",
     "*://m.youtube.com/*"
-  ],
-  "web_accessible_resources": [
-    "/images/rys.svg"
   ]
 }

@@ -1,4 +1,4 @@
-# Releasing Rein
+# Releasing Rein: Unlocked
 
 1. Start from clean, up-to-date `main`; choose a version unused on GitHub and both stores.
 2. Set the same version in `src/chrome_manifest.json` and `src/firefox_manifest.json`.
@@ -15,5 +15,5 @@
 7. Download the assets and manually submit them to Chrome Web Store and Firefox Add-ons; confirm publication separately.
 
 Never overwrite a published tag; corrections need a new version.
-Release requires matching tag/manifest versions, passing extension/server tests, and valid ZIPs with matching manifests.
+Release requires matching tag/manifest versions, passing extension tests, and valid ZIPs with matching manifests.
 Packaging scripts stop on errors; any failed check prevents publication.

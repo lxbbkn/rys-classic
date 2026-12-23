@@ -2,19 +2,6 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const { loadSourceFile, resetStorage, setStorageData } = require('../setup');
 
-function validPremiumJWT() {
-  const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
-  const now = Math.floor(Date.now() / 1000);
-  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({
-    email: 'theater@example.com',
-    type: 'license',
-    premium: true,
-    grandfathered: false,
-    iat: now,
-    exp: now + 3600,
-  })}.sig`;
-}
-
 function loadWatchPage({ initialTheater = false, readyAfterClicks = 1 } = {}) {
   let theater = initialTheater;
   let clicks = 0;
@@ -57,7 +44,6 @@ function loadWatchPage({ initialTheater = false, readyAfterClicks = 1 } = {}) {
   };
 
   const utils = loadSourceFile('shared/utils.js', stubs);
-  const config = loadSourceFile('shared/config.js');
   const shared = loadSourceFile('shared/main.js');
 
   const ctx = loadSourceFile('content-script/main.js', {
@@ -71,16 +57,8 @@ function loadWatchPage({ initialTheater = false, readyAfterClicks = 1 } = {}) {
     channelRegex: utils.channelRegex,
     subsRegex: utils.subsRegex,
     checkSchedule: utils.checkSchedule,
-    getActiveBanners: () => [],
-    PREMIUM_CONFIG: config.PREMIUM_CONFIG,
-    TIER: config.TIER,
     DEFAULT_SETTINGS: shared.DEFAULT_SETTINGS,
     migrateRevealSettings: shared.migrateRevealSettings,
-    clearAllPremium: shared.clearAllPremium,
-    enforceSlotBudget: shared.enforceSlotBudget,
-    countActivePremium: shared.countActivePremium,
-    PREMIUM_FEATURE_ID_SET: shared.PREMIUM_FEATURE_ID_SET,
-    PREMIUM_FEATURE_IDS: shared.PREMIUM_FEATURE_IDS,
   });
 
   return {
@@ -98,8 +76,6 @@ describe('enable_theater', () => {
     setStorageData({
       global_enable: true,
       enable_theater: true,
-      session_token: 'sess',
-      license_token: validPremiumJWT(),
     });
   });
 

@@ -1,4 +1,4 @@
-# Rein — Remove YouTube Suggestions
+# Rein: Unlocked — Remove YouTube Suggestions
 #### A Browser Extension
 
 ---
@@ -13,8 +13,6 @@ Leave a review!
 - [Firefox](https://addons.mozilla.org/en-US/firefox/addon/remove-youtube-s-suggestions)
 - [Chrome](https://chrome.google.com/webstore/detail/remove-youtube-suggestion/cdhdichomdnlaadbndgmagohccgpejae)
 - [Google Form](https://docs.google.com/forms/d/1AzQQxTWgG6M5N87jinvXKQkGS6Mehzg19XV4mjteTK0/edit)
-
-Free to use with optional [premium features](https://lawrencehook.com/rein/premium/).
 
 ---
 
@@ -33,10 +31,15 @@ This project is 100% open source. Created and maintained by me, [Lawrence Hook](
 Have a feature request or found a bug? Feel free to create a Github issue, submit a PR, or contact me at lawrencehook@gmail.com.
 
 ```bash
-git clone https://github.com/lawrencehook/remove-youtube-suggestions.git
-cd remove-youtube-suggestions
+git clone -b main https://github.com/lxbbkn/rys-classic.git
+cd rys-classic
 npm install --global web-ext
 
 ./dev.sh firefox     # opens Firefox with the extension loaded
 ./dev.sh chrome      # builds dist/chrome/ — load as unpacked in chrome://extensions
 ```
+
+---
+
+### Other branches
+[`snapshot`](https://github.com/lxbbkn/rys-classic/tree/snapshot) is the last upstream version before premium licensing, with all features available, and [`classic`](https://github.com/lxbbkn/rys-classic/tree/classic) takes that codebase and removes telemetry, announcement banners, and the bundled Feedback and Donors pages.

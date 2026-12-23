@@ -55,7 +55,6 @@ function domStubs(readyState, { session = sessionStore(), clock = { now: 1_000_0
 
 function loadContentScript(stubs) {
   const utils = loadSourceFile('shared/utils.js', stubs.globals);
-  const config = loadSourceFile('shared/config.js');
   const shared = loadSourceFile('shared/main.js');
   return loadSourceFile('content-script/main.js', {
     ...stubs.globals,
@@ -68,16 +67,8 @@ function loadContentScript(stubs) {
     channelRegex: utils.channelRegex,
     subsRegex: utils.subsRegex,
     checkSchedule: utils.checkSchedule,
-    getActiveBanners: () => [],
-    PREMIUM_CONFIG: config.PREMIUM_CONFIG,
-    TIER: config.TIER,
     DEFAULT_SETTINGS: shared.DEFAULT_SETTINGS,
     migrateRevealSettings: shared.migrateRevealSettings,
-    clearAllPremium: shared.clearAllPremium,
-    enforceSlotBudget: shared.enforceSlotBudget,
-    countActivePremium: shared.countActivePremium,
-    PREMIUM_FEATURE_ID_SET: shared.PREMIUM_FEATURE_ID_SET,
-    PREMIUM_FEATURE_IDS: shared.PREMIUM_FEATURE_IDS,
   });
 }
 

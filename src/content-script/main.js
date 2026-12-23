@@ -91,108 +91,28 @@ let lastRedirect;
 const redirectInterval = 1_000; // 1 second
 
 
-// Decode license token to check premium status (no signature verification - we trust our server)
-function decodeLicenseToken(token) {
-  if (!token) return null;
-  try {
-    const payload = token.split('.')[1];
-    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(base64));
-  } catch {
-    return null;
-  }
-}
-
-function isPremiumFromToken(token) {
-  const decoded = decodeLicenseToken(token);
-  if (!decoded) return false;
-  const now = Math.floor(Date.now() / 1000);
-  return decoded.premium === true && decoded.exp > now;
-}
-
-function getTier(licenseToken, sessionToken) {
-  if (isPremiumFromToken(licenseToken)) return TIER.PREMIUM;
-  if (sessionToken) return TIER.FREE_SIGNED_IN;
-  return TIER.FREE;
-}
-
-// Keys that must never be mirrored onto YouTube's <html> element attributes
-// (where page scripts could read them).
-const PRIVATE_STORAGE_KEYS = new Set([
-  'session_token',
-  'license_token',
-  'user_email',
-  'hashed_password',
-]);
-
+// Keep extension-only data, including the password hash, out of the page DOM.
 function setHtmlSettingAttr(id, value) {
-  if (id.startsWith('_') || PRIVATE_STORAGE_KEYS.has(id)) return;
-  HTML.setAttribute(id, value);
-}
-
-// Apply stored settings into `cache` and `HTML` attributes using the current
-// entitlement tier. Purely in-memory: never writes preferences back to storage.
-function applyEffectiveSettings(rawSettings) {
-  const settings = { ...DEFAULT_SETTINGS, ...rawSettings };
-  const tier = getTier(settings['license_token'], settings['session_token']);
-  cache['_tier'] = tier;
-  cache['_licenseToken'] = settings['license_token'];
-  cache['_sessionToken'] = settings['session_token'];
-
-  if (tier === TIER.FREE) {
-    clearAllPremium(settings);
-  } else if (tier === TIER.FREE_SIGNED_IN) {
-    enforceSlotBudget(settings, PREMIUM_CONFIG.FREE_PREMIUM_SLOTS);
+  if (Object.hasOwn(DEFAULT_SETTINGS, id) && id !== 'hashed_password') {
+    HTML.setAttribute(id, value);
   }
-
-  Object.entries(settings).forEach(([id, value]) => {
-    setHtmlSettingAttr(id, value);
-    cache[id] = value;
-  });
 }
 
 // Respond to changes in settings
 function logStorageChange(changes, area) {
   if (area !== 'local') return;
 
-  const prevTier = cache['_tier'];
-  if ('license_token' in changes) cache['_licenseToken'] = changes['license_token'].newValue;
-  if ('session_token' in changes) cache['_sessionToken'] = changes['session_token'].newValue;
-  const authChanged = 'license_token' in changes || 'session_token' in changes;
-  if (authChanged) {
-    cache['_tier'] = getTier(cache['_licenseToken'], cache['_sessionToken']);
-  }
-
   Object.entries(changes).forEach(([id, { oldValue, newValue }]) => {
-    if (oldValue === newValue) return;
+    if (!Object.hasOwn(DEFAULT_SETTINGS, id) || oldValue === newValue) return;
 
-    if (PREMIUM_FEATURE_ID_SET.has(id)) {
-      const tier = cache['_tier'];
-      if (tier === TIER.FREE) {
-        newValue = false;
-      } else if (tier === TIER.FREE_SIGNED_IN && newValue === true) {
-        const alreadyOn = cache[id] === true;
-        if (!alreadyOn && countActivePremium(cache) >= PREMIUM_CONFIG.FREE_PREMIUM_SLOTS) {
-          newValue = false;
-        }
-      }
-    }
-
-    setHtmlSettingAttr(id, newValue);
-    cache[id] = newValue;
+    const value = newValue ?? DEFAULT_SETTINGS[id];
+    setHtmlSettingAttr(id, value);
+    cache[id] = value;
 
     if (id.includes('schedule')) {
       lastScheduleCheck = null;
     }
   });
-
-  // Re-derive effective settings immediately when the tier transitions
-  // (sign-in, sign-out, upgrade, or license renewal) without writing storage.
-  if (authChanged && cache['_tier'] !== prevTier) {
-    browser.storage.local.get(settings => {
-      if (settings) applyEffectiveSettings(settings);
-    });
-  }
 }
 browser.storage.onChanged.addListener(logStorageChange);
 
@@ -205,7 +125,11 @@ browser.storage.local.get(settings => {
     browser.storage.local.set(revealUpdates);
   }
 
-  applyEffectiveSettings(settings);
+  Object.entries(DEFAULT_SETTINGS).forEach(([id, defaultValue]) => {
+    const value = settings[id] ?? defaultValue;
+    setHtmlSettingAttr(id, value);
+    cache[id] = value;
+  });
 
   // handleNewPage can run (on DOMContentLoaded) before the settings arrive,
   // with an empty cache, and nothing runs it again for this page.
@@ -794,23 +718,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 
-function injectAnnouncementBanners() {
-  if (!onHomepage) return;
-  if (!document.body) return;
-
-  const logoUrl = browser.runtime.getURL('images/rys.svg');
-  const banners = getActiveBanners('youtube_homepage');
-
-  banners.forEach(banner => {
-    initBanner(banner, logoUrl, () => ({
-      element: document.body,
-      insertMethod: 'prepend'
-    }));
-  });
-}
-
-
-
 function checkRedirects() {
   const on = cache['global_enable'] === true;
   if (
@@ -901,12 +808,11 @@ function handleNewPage() {
     }
   }
 
-  injectAnnouncementBanners();
   requestRunDynamicSettings();
 }
 
 function updateSetting(id, value) {
-  HTML.setAttribute(id, value);
+  setHtmlSettingAttr(id, value);
   cache[id] = value;
   browser.storage.local.set({ [id]: value });
 }
