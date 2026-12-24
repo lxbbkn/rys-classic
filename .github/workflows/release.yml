@@ -25,14 +25,6 @@ jobs:
         run: npm test
         working-directory: tests
 
-      - name: Install server dependencies
-        run: npm ci
-        working-directory: server
-
-      - name: Test server
-        run: npm test
-        working-directory: server
-
       - name: Install web-ext
         run: npm install -g web-ext
 

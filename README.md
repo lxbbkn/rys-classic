@@ -31,7 +31,7 @@ This project is 100% open source. Created and maintained by me, [Lawrence Hook](
 Have a feature request or found a bug? Feel free to create a Github issue, submit a PR, or contact me at lawrencehook@gmail.com.
 
 ```bash
-git clone -b main https://github.com/lxbbkn/rys-classic.git
+git clone https://github.com/lxbbkn/rys-classic.git
 cd rys-classic
 npm install --global web-ext
 
@@ -42,4 +42,4 @@ npm install --global web-ext
 ---
 
 ### Other branches
-[`snapshot`](https://github.com/lxbbkn/rys-classic/tree/snapshot) is the last upstream version before premium licensing, with all features available, and [`classic`](https://github.com/lxbbkn/rys-classic/tree/classic) takes that codebase and removes telemetry, announcement banners, and the bundled Feedback and Donors pages.
+[`snapshot`](https://github.com/lxbbkn/rys-classic/tree/snapshot) preserves the last upstream version before access to some features required a paid license, and [`classic`](https://github.com/lxbbkn/rys-classic/tree/classic) takes that codebase and removes telemetry, announcement banners, and the bundled Feedback and Donors pages.
