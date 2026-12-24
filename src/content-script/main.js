@@ -2,12 +2,12 @@
 // Some global constants.
 const HTML = document.documentElement;
 
-// Redirect setting constants.
+// Redirect setting constants. Relative, so m.youtube.com stays on its own host.
 const REDIRECT_URLS = {
   "redirect_off":        false,
-  "redirect_to_subs":    'https://www.youtube.com/feed/subscriptions',
-  "redirect_to_wl":      'https://www.youtube.com/playlist/?list=WL',
-  "redirect_to_library": 'https://www.youtube.com/feed/you',
+  "redirect_to_subs":    '/feed/subscriptions',
+  "redirect_to_wl":      '/playlist/?list=WL',
+  "redirect_to_library": '/feed/you',
 };
 
 
@@ -73,7 +73,7 @@ let url = location.href;
 // Loop guard for redirectShorts: the last Short it redirected in this tab.
 const SHORTS_REDIRECT_KEY = 'rein_shorts_redirect';
 const SHORTS_REDIRECT_WINDOW = 10_000;
-let theaterClicked = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
+let theaterClicked = false, searchFocused = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
 let onResultsPage = resultsPageRegex.test(url);
 let onHomepage = homepageRegex.test(url);
 let onShorts = shortsRegex.test(url);
@@ -89,6 +89,13 @@ let lastScheduleCheck;
 const scheduleInterval = 2_000; // 2 seconds
 let lastRedirect;
 const redirectInterval = 1_000; // 1 second
+// The page stays alive until a location.replace() commits. Repeating the call
+// restarts the navigation, so make at most one per homepage visit.
+let hardRedirectPending = false;
+// Loop guard for redirectHome: when this tab's recent hard redirects happened.
+const HOME_REDIRECT_KEY = 'rein_home_redirects';
+const HOME_REDIRECT_WINDOW = 10_000;
+const HOME_REDIRECT_MAX = 3;
 
 
 // Keep extension-only data, including the password hash, out of the page DOM.
@@ -193,6 +200,9 @@ function runDynamicSettings() {
 
   // Check if the URL has changed (YouTube is a Single-Page Application)
   if (url !== location.href) {
+    // Not reset in handleNewPage, which DOMContentLoaded also calls while a
+    // redirect may still be pending.
+    hardRedirectPending = false;
     handleNewPage();
   }
 
@@ -205,6 +215,7 @@ function runDynamicSettings() {
 
   // Dynamic settings
   try {
+    focusSearchBar();
 
     // Pause autoplaying channel trailers
     if (cache['disable_channel_autoplay'] && dynamicIters <= 10) {
@@ -727,21 +738,52 @@ function checkRedirects() {
     (!lastRedirect || Date.now() - lastRedirect > redirectInterval)
   ) {
     if (cache['redirect_to_subs']) {
-      const button = qs('a#endpoint[href="/feed/subscriptions"]');
-      button?.click();
-      lastRedirect = Date.now();
-    }
-    if (cache['redirect_to_wl']) {
-      location.replace(REDIRECT_URLS['redirect_to_wl']);
-      lastRedirect = Date.now();
-    }
-    if (cache['redirect_to_library']) {
+      redirectHome(REDIRECT_URLS['redirect_to_subs'], 'a#endpoint[href="/feed/subscriptions"]');
+    } else if (cache['redirect_to_wl']) {
+      redirectHome(REDIRECT_URLS['redirect_to_wl']);
+    } else if (cache['redirect_to_library']) {
       // The nav link moved from /feed/library to /feed/you.
-      const button = qs('a#endpoint[href="/feed/you"], a#endpoint[href="/feed/library"]');
-      button?.click();
-      lastRedirect = Date.now();
+      redirectHome(REDIRECT_URLS['redirect_to_library'], 'a#endpoint[href="/feed/you"], a#endpoint[href="/feed/library"]');
     }
   }
+}
+
+// Leave the homepage for `path`. Clicking the sidebar link keeps YouTube's
+// in-app navigation, but the link is often missing: on a cold load the settings
+// usually arrive before the sidebar renders, and the compact signed-out sidebar
+// has no /feed/you link at all. Without a link, load the page directly.
+function redirectHome(path, linkSelector) {
+  if (hardRedirectPending) return;
+  lastRedirect = Date.now();
+
+  const link = linkSelector && qs(linkSelector);
+  if (link) {
+    link.click();
+    return;
+  }
+
+  // Set even if the loop guard blocks the redirect, so that this visit stays on
+  // the homepage instead of starting another round when the window expires.
+  hardRedirectPending = true;
+  if (homeRedirectLooping()) return;
+  location.replace(path);
+}
+
+// If YouTube sends the redirect target straight back to the homepage, hard
+// redirects would loop. Records this redirect, or returns true if this tab has
+// already made HOME_REDIRECT_MAX of them within the window. Allows a few, since
+// people do return to the homepage that quickly.
+function homeRedirectLooping() {
+  try {
+    const now = Date.now();
+    const recent = JSON.parse(sessionStorage.getItem(HOME_REDIRECT_KEY) || '[]')
+      .filter(at => now - at < HOME_REDIRECT_WINDOW);
+    if (recent.length >= HOME_REDIRECT_MAX) return true;
+    sessionStorage.setItem(HOME_REDIRECT_KEY, JSON.stringify([...recent, now]));
+  } catch (e) {
+    // No sessionStorage: redirect without the loop guard.
+  }
+  return false;
 }
 
 // Send /shorts/<id> to the regular watch page. YouTube sometimes sends
@@ -764,11 +806,42 @@ function redirectShorts() {
   location.replace(`/watch?v=${id}`);
 }
 
+// Focus the search bar once per non-video page visit. YouTube's yt-searchbox
+// input often renders after DOMContentLoaded, so the dynamic loop retries until
+// it appears — without stealing focus if the user already focused something
+// else or the search bar already has text.
+function focusSearchBar() {
+  if (searchFocused || onVideo) return;
+  if (cache['global_enable'] !== true) return;
+  if (!cache['autofocus_search'] && !cache['search_engine_mode']) return;
+
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement) {
+    searchFocused = true;
+    return;
+  }
+
+  // YouTube's search field is now a textarea inside yt-searchbox.
+  const searchBar = qs('input#search, yt-searchbox .ytSearchboxComponentInput');
+  if (!searchBar) return;
+
+  if (searchBar.value) {
+    searchFocused = true;
+    return;
+  }
+
+  searchBar.focus();
+  if (document.activeElement === searchBar) {
+    searchFocused = true;
+  }
+}
+
 function handleNewPage() {
   const on = cache['global_enable'] === true;
   dynamicIters = 0;
   url = location.href;
   theaterClicked = false;
+  searchFocused = false;
   restoreAdPlayback();
   adActive = false;
   onResultsPage = resultsPageRegex.test(url);
@@ -799,14 +872,7 @@ function handleNewPage() {
 
   redirectShorts();
 
-  // Autofocus the search bar
-  if (on && !onVideo && (cache['autofocus_search'] || cache['search_engine_mode'])) {
-    // YouTube's search field is now a textarea inside yt-searchbox.
-    const searchBar = qs('input#search, yt-searchbox .ytSearchboxComponentInput');
-    if (searchBar && !searchBar.value) {
-      searchBar?.focus();
-    }
-  }
+  focusSearchBar();
 
   requestRunDynamicSettings();
 }

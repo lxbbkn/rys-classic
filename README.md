@@ -38,8 +38,3 @@ npm install --global web-ext
 ./dev.sh firefox     # opens Firefox with the extension loaded
 ./dev.sh chrome      # builds dist/chrome/ — load as unpacked in chrome://extensions
 ```
-
----
-
-### Other branches
-[`snapshot`](https://github.com/lxbbkn/rys-classic/tree/snapshot) preserves the last upstream version before access to some features required a paid license, and [`classic`](https://github.com/lxbbkn/rys-classic/tree/classic) takes that codebase and removes telemetry, announcement banners, and the bundled Feedback and Donors pages.
